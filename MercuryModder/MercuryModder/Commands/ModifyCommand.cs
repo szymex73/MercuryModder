@@ -94,6 +94,7 @@ public class ModifyCommand : ICommand
 
             foreach (var songDir in Directory.GetDirectories(genreDir))
             {
+                // TODO: Decide whether it should hard-fail on invalid song dirs (current behaviour) or just ignore them and continue with the rest
                 var song = Song.Load(songDir);
                 if (!CheckCommand.CheckSong(song, out var problems, out var warnings))
                 {

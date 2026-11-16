@@ -36,12 +36,12 @@ public class Song
         var satFiles = songDirectory.GetFiles("*.sat");
         satFiles = satFiles.Concat(songDirectory.GetFiles("*.map")).ToArray();
 
-        if (merFiles.Length != 0 && satFiles.Length != 0) throw new Exception("Song directory can only contain .sat/.map or .mer files, not both");
+        if (merFiles.Length != 0 && satFiles.Length != 0) throw new Exception($"Song directory can only contain .sat/.map or .mer files, not both ({songDir})");
 
         if (merFiles.Length != 0) return LoadMer(songDirectory);
         if (satFiles.Length != 0) return LoadSat(songDirectory);
 
-        throw new Exception("Song directory does not contain any chart files");
+        throw new Exception($"Song directory does not contain any chart files ({songDir})");
     }
 
     public static Song LoadSat(DirectoryInfo songDirectory)
@@ -99,7 +99,7 @@ public class Song
     public static Song LoadMer(DirectoryInfo songDirectory)
     {
         var metaPath = songDirectory.ToString() + "/meta.toml";
-        if (!File.Exists(metaPath)) throw new Exception("[LoadMer] Song directory does not contain a meta.toml file");
+        if (!File.Exists(metaPath)) throw new Exception($"[LoadMer] Song directory {songDirectory} does not contain a meta.toml file");
         var meta = TomletMain.To<SongInfo>(File.ReadAllText(metaPath));
 
         var extraPath = songDirectory.ToString() + "/extra.toml";
