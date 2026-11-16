@@ -514,8 +514,8 @@ public class ModifyCommand : ICommand
                 new BoolPropertyData(FName.FromString(asset, "bVipPreOpen")) { Value = false },
                 new StrPropertyData(FName.FromString(asset, "NameTag")) { Value = FString.FromString(song.Info.Title) },
                 new StrPropertyData(FName.FromString(asset, "ExplanationTextTag")) { Value = FString.FromString(null) },
-                new Int64PropertyData(FName.FromString(asset, "ItemActivateStartTime")) { Value = DateHelper.DateTimeToNum(song.Extra.ReleaseDate) },
-                new Int64PropertyData(FName.FromString(asset, "ItemActivateEndTime")) { Value = DateHelper.DateTimeToNum(song.Extra.DisableDate) },
+                new Int64PropertyData(FName.FromString(asset, "ItemActivateStartTime")) { Value = song.Extra.ReleaseDate.ToWaccaTime() },
+                new Int64PropertyData(FName.FromString(asset, "ItemActivateEndTime")) { Value = song.Extra.DisableDate.ToWaccaTime() },
                 new BoolPropertyData(FName.FromString(asset, "bIsInitItem")) { Value = song.Extra.InitItem },
                 new IntPropertyData(FName.FromString(asset, "GainWaccaPoint")) { Value = 0 },
             }
@@ -534,8 +534,8 @@ public class ModifyCommand : ICommand
                 new BoolPropertyData(FName.FromString(asset, "bVipPreOpen")) { Value = false },
                 new StrPropertyData(FName.FromString(asset, "NameTag")) { Value = FString.FromString(song.Info.Title) },
                 new StrPropertyData(FName.FromString(asset, "ExplanationTextTag")) { Value = FString.FromString(null) },
-                new Int64PropertyData(FName.FromString(asset, "ItemActivateStartTime")) { Value = DateHelper.DateTimeToNum(song.Extra.InfReleaseDate) },
-                new Int64PropertyData(FName.FromString(asset, "ItemActivateEndTime")) { Value = DateHelper.DateTimeToNum(song.Extra.InfDisableDate) },
+                new Int64PropertyData(FName.FromString(asset, "ItemActivateStartTime")) { Value = song.Extra.InfReleaseDate.ToWaccaTime() },
+                new Int64PropertyData(FName.FromString(asset, "ItemActivateEndTime")) { Value = song.Extra.InfDisableDate.ToWaccaTime() },
                 new BoolPropertyData(FName.FromString(asset, "bIsInitItem")) { Value = song.Extra.InfInitItem },
                 new IntPropertyData(FName.FromString(asset, "GainWaccaPoint")) { Value = 0 },
             }
