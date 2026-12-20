@@ -19,6 +19,7 @@ public class Program {
         new TablePatchCommand(),
         new TableDiffCommand(),
         new VoiceAddCommand(),
+        new ExportCommand(),
         new TestCommand()
     };
     static int Main(string[] args)

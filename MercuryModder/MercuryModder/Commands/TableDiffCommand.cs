@@ -106,6 +106,7 @@ public class TableDiffCommand : ICommand
         return new TableDiff(table, inserts, patches, removed, reordered);
     }
 
+    // TODO: Move to UAssetExtensions?
     public static Dictionary<string, object?> RowToPlainValues(StructPropertyData row)
     {
         var result = new Dictionary<string, object?>();
@@ -132,6 +133,7 @@ public class TableDiffCommand : ICommand
         return result;
     }
 
+    // TODO: Merge with UAssetExtensions.ConvertTo?
     public static object? ToPlainValue(PropertyData p)
     {
         return p switch {
