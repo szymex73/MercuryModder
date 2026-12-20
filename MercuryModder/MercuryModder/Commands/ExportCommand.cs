@@ -121,7 +121,7 @@ public class ExportCommand : ICommand
                     InfReleaseDate = DateHelper.FromWaccaTime(uitEntry.GetValue<int>("ItemActivateStartTime")),
                     InfDisableDate = DateHelper.FromWaccaTime(uitEntry.GetValue<int>("ItemActivateEndTime")),
                     InfInitItem = uitEntry.GetValue<bool>("bIsInitItem"),
-                    InfRequirePurchase = uitEntry.GetValue<bool>("bRequirePurchase"),
+                    InfRequirePurchase = uitEntry.GetValue<bool>("bRequirePurchase", true), // HAHA do not ask why this had to be done
                     InfWPCost = uitEntry.GetValue<int>("RequiredInfernoOpenWaccaPoint"),
                 };
                 File.WriteAllText($"{outDir}/extra.toml", TomletMain.TomlStringFrom(extra));
@@ -303,12 +303,14 @@ public class ExportCommand : ICommand
     static string GenerateSlug(string name)
     {
         // Maybe strip some other characters too, idk
+        if (name.Contains("|")) name = name.Split("|")[1].Trim(); // Very situational, but for my dataset this extracts latin-character written names
         char[] invalids = System.IO.Path.GetInvalidFileNameChars();
         return String.Join("_", name.Split(invalids, StringSplitOptions.RemoveEmptyEntries) ).TrimEnd('.')
             .Replace(" ", "_")
             .Replace("-", "")
             .Replace("\"", "")
             .Replace(".", "")
+            .Replace(",", "")
             .Replace("/", "");
     }
 }

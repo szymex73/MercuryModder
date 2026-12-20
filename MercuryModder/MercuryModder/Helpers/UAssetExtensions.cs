@@ -9,16 +9,32 @@ public static class UAssetExtensions
         where T: PropertyData
     {
         PropertyData prop = str[property];
-        if (prop == null) throw new NullReferenceException($"Struct {str} does not have a property {property}");
+        if (prop == null) throw new KeyNotFoundException($"Struct {str} does not have a property {property}");
         if (prop.GetType() != typeof(T)) throw new Exception($"Property {str} is not of type {typeof(T)}");
         return prop as T;
     }
     
-    public static T GetValue<T>(this StructPropertyData str, string property)
+    public static bool TryGetValue<T>(this StructPropertyData str, string property, out T value)
     {
         PropertyData prop = str[property];
-        if (prop == null) throw new NullReferenceException($"Struct {str} does not have a property {property}");
-        return prop.ConvertTo<T>();
+        if (prop == null) {
+            value = default!;
+            return false;
+        }
+        value = prop.ConvertTo<T>();
+        return true;
+    }
+
+    public static T GetValue<T>(this StructPropertyData str, string property)
+    {
+        if (!str.TryGetValue<T>(property, out var value)) throw new KeyNotFoundException($"Struct {str} does not have a property {property}");
+        return value;
+    }
+
+    public static T GetValue<T>(this StructPropertyData str, string property, T defaultValue)
+    {
+        if (!str.TryGetValue<T>(property, out var value)) return defaultValue;
+        return value;
     }
 
     public static T[] GetArray<T>(this StructPropertyData str, string property)
