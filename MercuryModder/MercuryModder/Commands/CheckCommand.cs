@@ -180,7 +180,10 @@ public class CheckCommand : ICommand
             if (image.Width != 256 && image.Width != 512) warns.Add("Jacket is not 256x256 or 512x512");
         }
 
-        if (!File.Exists(Path.Join(song.Directory.ToString(), "track.wav"))) probs.Add("track.wav is missing");
+        bool audioOk = false;
+        if (File.Exists(Path.Join(song.Directory.ToString(), "track.wav"))) audioOk = true;
+        else if (song.Directory.GetFiles("track-*.wav").Count() > 1) audioOk = true;
+        if (!audioOk) probs.Add("track.wav/track-{diff}.wav is missing");
 
         if (song.Normal.Dummy) warns.Add("Normal diff was not provided");
         if (song.Hard.Dummy) warns.Add("Hard diff was not provided");

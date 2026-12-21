@@ -95,6 +95,7 @@ public class ModifyCommand : ICommand
             foreach (var songDir in Directory.GetDirectories(genreDir))
             {
                 // TODO: Decide whether it should hard-fail on invalid song dirs (current behaviour) or just ignore them and continue with the rest
+                Console.WriteLine($"Loading {songDir}");
                 var song = Song.Load(songDir);
                 if (!CheckCommand.CheckSong(song, out var problems, out var warnings))
                 {
@@ -226,36 +227,48 @@ public class ModifyCommand : ICommand
             files.Add($"Mercury/Content/UI/Textures/JACKET/{jacketFilename}.uasset");
 
             // TODO: Use audio file info from saturndata?
-            byte[] hcaBytes = AudioHelper.GetHCAFromWAVFile($"{song.Directory}/track.wav");
-            var hca = new HcaTrack(hcaBytes);
-            awb.Add(new CriAfs2Entry
+            // Current file setup expects either track.wav, track.wav+track-inferno.wav, or track-{easy,hard,normal,?inferno?}.wav
+            // check if per-diff files are present and process accordingly, otherwise do single + optional inf
+            // Default to all same cue, change names in other cases
+            string[] cueNames =
             {
-                Id = awbCounter,
-                FilePath = new FileInfo($"{song.Directory}/track.hca")
-            });
+                $"MER_BGM_S{songId:00_000}",
+                $"MER_BGM_S{songId:00_000}",
+                $"MER_BGM_S{songId:00_000}",
+                $"MER_BGM_S{songId:00_000}"
+            };
 
-            var spkId = cueFile.AddTrack(awbCounter, awbId, hca.NumSamples, 0);
-            var hdpId = cueFile.AddTrack(awbCounter, awbId, hca.NumSamples, 1);
-            cueFile.AddCue($"MER_BGM_S{songId:00_000}", new int[] { spkId, hdpId }, (int)hca.Milliseconds);
-            awbCounter += 1;
-
-            string infCue = $"MER_BGM_S{songId:00_000}";
-
-            if (!song.Inferno.Dummy && File.Exists($"{song.Directory}/track-inferno.wav"))
+            foreach (var wavFile in song.Directory.GetFiles("track*wav"))
             {
-                // Take care of an inf audio cut if one is provided
-                hcaBytes = AudioHelper.GetHCAFromWAVFile($"{song.Directory}/track-inferno.wav");
-                hca = new HcaTrack(hcaBytes);
+                var cueNameIdx = wavFile.Name switch {
+                    "track.wav" => 0,
+                    "track-normal.wav" => 0,
+                    "track-hard.wav" => 1,
+                    "track-expert.wav" => 2,
+                    "track-inferno.wav" => 3,
+                };
+                // If using a diff-specific filename, override the cue name
+                if (wavFile.Name != "track.wav") 
+                {
+                    cueNames[cueNameIdx] = wavFile.Name switch {
+                        "track-normal.wav" => $"MER_BGM_S{songId:00_000}_NRM",
+                        "track-hard.wav" => $"MER_BGM_S{songId:00_000}_HRD",
+                        "track-expert.wav" => $"MER_BGM_S{songId:00_000}_EXP",
+                        "track-inferno.wav" => $"MER_BGM_S{songId:00_000}_INF",
+                    };
+                }
+
+                byte[] hcaBytes = AudioHelper.GetHCAFromWAVFile($"{song.Directory}/{wavFile.Name}");
+                var hca = new HcaTrack(hcaBytes);
                 awb.Add(new CriAfs2Entry
                 {
                     Id = awbCounter,
-                    FilePath = new FileInfo($"{song.Directory}/track-inferno.hca")
+                    FilePath = new FileInfo($"{song.Directory}/{Path.ChangeExtension(wavFile.Name, "hca")}")
                 });
 
-                spkId = cueFile.AddTrack(awbCounter, awbId, hca.NumSamples, 0);
-                hdpId = cueFile.AddTrack(awbCounter, awbId, hca.NumSamples, 1);
-                cueFile.AddCue($"MER_BGM_S{songId:00_000}_INF", new int[] { spkId, hdpId }, (int)hca.Milliseconds);
-                infCue = $"MER_BGM_S{songId:00_000}_INF";
+                var spkId = cueFile.AddTrack(awbCounter, awbId, hca.NumSamples, 0);
+                var hdpId = cueFile.AddTrack(awbCounter, awbId, hca.NumSamples, 1);
+                cueFile.AddCue(cueNames[cueNameIdx], new int[] { spkId, hdpId }, (int)hca.Milliseconds);
                 awbCounter += 1;
             }
 
@@ -266,17 +279,17 @@ public class ModifyCommand : ICommand
                 ChartFormatVersion = ChartFormatVersion.Mer,
                 WriteMusicFilePath = WriteMusicFilePathOption.NoExtension
             };
-            song.Normal.Entry.AudioFile = $"MER_BGM_S{songId:00_000}";
+            song.Normal.Entry.AudioFile = cueNames[0];
             NotationSerializer.ToFile($"{chartOutDirectory}/S{songId:00-000}_00.mer", song.Normal.Entry, song.Normal.Chart, nwa);
             files.Add($"/Mercury/Content/MusicData/S{songId:00-000}/S{songId:00-000}_00.mer");
-            song.Hard.Entry.AudioFile = $"MER_BGM_S{songId:00_000}";
+            song.Hard.Entry.AudioFile = cueNames[1];
             NotationSerializer.ToFile($"{chartOutDirectory}/S{songId:00-000}_01.mer", song.Hard.Entry, song.Hard.Chart, nwa);
             files.Add($"/Mercury/Content/MusicData/S{songId:00-000}/S{songId:00-000}_01.mer");
-            song.Expert.Entry.AudioFile = $"MER_BGM_S{songId:00_000}";
+            song.Expert.Entry.AudioFile = cueNames[2];
             NotationSerializer.ToFile($"{chartOutDirectory}/S{songId:00-000}_02.mer", song.Expert.Entry, song.Expert.Chart, nwa);
             files.Add($"/Mercury/Content/MusicData/S{songId:00-000}/S{songId:00-000}_02.mer");
             if (!song.Inferno.Dummy) {
-                song.Inferno.Entry.AudioFile = infCue;
+                song.Inferno.Entry.AudioFile = cueNames[3];
                 NotationSerializer.ToFile($"{chartOutDirectory}/S{songId:00-000}_03.mer", song.Inferno.Entry, song.Inferno.Chart, nwa);
                 files.Add($"/Mercury/Content/MusicData/S{songId:00-000}/S{songId:00-000}_03.mer");
             }

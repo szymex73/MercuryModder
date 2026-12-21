@@ -247,6 +247,7 @@ public class ExportCommand : ICommand
                     diffCues.Add(diff, cc.Entry.AudioFile);
                 }
 
+                // TODO: Idk pull this out into a helper func this looks kinda bad
                 if (diffCues[0] == diffCues[1] && diffCues[1] == diffCues[2])
                 {
                     Cue cue = cueFile.GetCue(diffCues[0]);
