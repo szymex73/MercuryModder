@@ -94,15 +94,19 @@ public class ModifyCommand : ICommand
 
             foreach (var songDir in Directory.GetDirectories(genreDir))
             {
-                // TODO: Decide whether it should hard-fail on invalid song dirs (current behaviour) or just ignore them and continue with the rest
                 Console.WriteLine($"Loading {songDir}");
                 var song = Song.Load(songDir);
                 if (!CheckCommand.CheckSong(song, out var problems, out var warnings))
                 {
-                    // Only fail if problems were found, skip warnings
-                    if (problems.Length != 0) throw new Exception($"Found problems when loading {songDir}. Please run \"MercuryMapper check\" first.");
+                    // Notify user if problems were found, skip warnings
+                    if (problems.Length != 0)
+                    {
+                        Console.WriteLine($"Skipping {songDir} because of found problems. Please run \"MercuryMapper check --tracks {trackDir.ToString()}\" for details.");
+                    }
+                } else
+                {
+                    songs.Add(song);
                 }
-                songs.Add(song);
             }
         }
 
