@@ -81,21 +81,23 @@ public class ModifyCommand : ICommand
         bool recommendAll = result.GetValue<bool>("--recommend");
         uint gameVersion = result.GetValue<uint>("--version");
         bool offline = result.GetValue<bool>("--offline");
-        
-        var songs = new List<Song>();
-        foreach (var genre in GENRES)
-        {
-            var genreDir = Path.Combine(trackDir.ToString(), genre);
-            if (!Directory.Exists(genreDir))
-            {
-                Console.WriteLine($"Directory {genre} does not exist, skipping...");
-                continue;
-            }
 
-            foreach (var songDir in Directory.GetDirectories(genreDir))
+        var files = new List<String>();
+        var musicTablePath = $"{gameDir}/Mercury/Content/Table/MusicParameterTable.uasset";
+        if (!File.Exists(musicTablePath)) throw new Exception($"{musicTablePath} could not be accessed!");
+        var musicTableAsset = new UAsset(musicTablePath, true, EngineVersion.VER_UE4_19);
+        var musicParameterTable = musicTableAsset["MusicParameterTable"] as DataTableExport;
+        files.Add("Mercury/Content/Table/MusicParameterTable.uasset");
+        files.Add("Mercury/Content/Table/MusicParameterTable.uexp");
+
+        var songs = new List<Song>();
+        var infernos = new List<Song>();
+        foreach (var songDir in trackDir.EnumerateDirectories("*", SearchOption.AllDirectories).Where(d => !d.EnumerateDirectories().Any()))
+        {
+            if (GENRES.Contains(songDir.Parent.Name)) // New song
             {
-                Console.WriteLine($"Loading {songDir}");
-                var song = Song.Load(songDir);
+                Console.WriteLine($"Loading song {songDir}");
+                var song = Song.Load(songDir.ToString());
                 if (!CheckCommand.CheckSong(song, out var problems, out var warnings))
                 {
                     // Notify user if problems were found, skip warnings
@@ -107,7 +109,30 @@ public class ModifyCommand : ICommand
                 {
                     songs.Add(song);
                 }
+            } else if (songDir.Parent.Name == "Inferno") // Inf
+            {
+                Console.WriteLine($"Loading inf {songDir}");
+                var song = Song.Load(songDir.ToString());
+                int infId = Convert.ToInt32(song.Directory.Name);
+                if (!CheckCommand.CheckInferno(song, out var problems, out var warnings))
+                {
+                    // Only fail if problems were found, skip warnings
+                    if (problems.Length != 0)
+                    {
+                        Console.WriteLine($"Skipping {songDir} because of found problems. Please run \"MercuryMapper check --tracks {trackDir.ToString()}\" for details.");
+                    }
+                } else
+                {
+                    var mpt = musicParameterTable.Table.Data.Find(mpt => mpt.Name.ToString() == $"{infId}");
+                    if (mpt == null) {
+                        Console.WriteLine($"Inferno for {infId} does not have a track in the original MPT!");
+                    } else
+                    {
+                        infernos.Add(song);
+                    }
+                }
             }
+            // Otherwise ignore folder
         }
 
         // Rearrange songs to be in ID order
@@ -138,37 +163,6 @@ public class ModifyCommand : ICommand
         sortedSongs.Sort((a, b) => a.Item1.CompareTo(b.Item1));
 
         var recommendStore = RecommendStore.ReadFromFile($"{trackDir}/recommend.toml");
-
-        var files = new List<String>();
-
-        var musicTablePath = $"{gameDir}/Mercury/Content/Table/MusicParameterTable.uasset";
-        if (!File.Exists(musicTablePath)) throw new Exception($"{musicTablePath} could not be accessed!");
-        var musicTableAsset = new UAsset(musicTablePath, true, EngineVersion.VER_UE4_19);
-        var musicParameterTable = musicTableAsset["MusicParameterTable"] as DataTableExport;
-        files.Add("Mercury/Content/Table/MusicParameterTable.uasset");
-        files.Add("Mercury/Content/Table/MusicParameterTable.uexp");
-
-        var infernos = new List<Song>();
-        var infernoDir = Path.Combine(trackDir.ToString(), "Inferno");
-        if (Directory.Exists(infernoDir))
-        {
-            foreach (var songDir in Directory.GetDirectories(infernoDir))
-            {
-                var song = Song.Load(songDir);
-                int infId = Convert.ToInt32(song.Directory.Name);
-                if (!CheckCommand.CheckInferno(song, out var problems, out var warnings))
-                {
-                    // Only fail if problems were found, skip warnings
-                    if (problems.Length != 0) throw new Exception($"Found problems when loading {songDir} Inferno. Please run \"MercuryMapper check\" first.");
-                }
-                var mpt = musicParameterTable.Table.Data.Find(mpt => mpt.Name.ToString() == $"{infId}");
-                if (mpt == null) throw new Exception($"Inferno for {infId} does not have a track in the original MPT!");
-                infernos.Add(song);
-            }
-        } else
-        {
-            Console.WriteLine("No Inferno directory present, skipping injecting infernos...");
-        }
 
         var unlockTablePath = $"{gameDir}/Mercury/Content/Table/UnlockMusicTable.uasset";
         if (!File.Exists(unlockTablePath)) throw new Exception($"{unlockTablePath} could not be accessed!");
